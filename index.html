@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steam Table Calculator | Online Steam Properties (IAPWS-IF97)</title>
+    <meta name="description" content="Online Steam Table Calculator based on the industrial standard IAPWS-IF97 formulation. Calculate steam properties like enthalpy, entropy, density, and specific volume instantly.">
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js for Saturation Dome Graph -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            /* Theme Variables (Dark Mode default) */
+            --bg-gradient: linear-gradient(135deg, #0A192F 0%, #0F223D 50%, #050C16 100%);
+            --card-bg: rgba(23, 42, 69, 0.7);
+            --card-border: rgba(48, 102, 190, 0.35);
+            --card-glow: rgba(48, 102, 190, 0.15);
+            --accent-primary: #64DFDF;
+            --accent-secondary: #4895EF;
+            --accent-hover: #3066BE;
+            --text-primary: #F8F9FA;
+            --text-secondary: #8892B0;
+            --text-muted: #495057;
+            --success: #2EC4B6;
+            --warning: #FFB703;
+            --danger: #E63946;
+            
+            --th-bg: #112240;
+            --glass-blur: blur(12px);
+            --shadow-primary: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            --transition-speed: 0.3s;
+        }
+
+        [data-theme="light"] {
+            --bg-gradient: #FFFFFF;
+            --card-bg: rgba(255, 255, 255, 0.75);
+            --card-border: rgba(48, 102, 190, 0.25);
+            --card-glow: rgba(48, 102, 190, 0.05);
+            --accent-primary: #3066BE;
+            --accent-secondary: #4895EF;
+            --accent-hover: #172A45;
+            --text-primary: #0A192F;
+            --text-secondary: #495057;
+            --text-muted: #ADB5BD;
+            --th-bg: #F8F9FA;
+            --shadow-primary: 0 8px 32px 0 rgba(48, 102, 190, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            transition: background-color var(--transition-speed), border-color var(--transition-speed);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            max-width: 1400px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--card-border);
+            padding: 15px 30px;
+            border-radius: 16px;
+            box-shadow: var(--shadow-primary);
+        }
+
+        .logo-section h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-section span {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--text-secondary);
+            border-left: 2px solid var(--card-border);
+            padding-left: 10px;
+            margin-left: 5px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .theme-toggle-btn {
+            background: transparent;
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-speed);
+        }
+
+        .theme-toggle-btn:hover {
+            border-color: var(--accent-primary);
+            background: var(--card-glow);
+            transform: scale(1.05);
+        }
+
+        .brand-link {
+            color: var(--accent-primary);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 14px;
+            border: 1px solid var(--accent-primary);
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all var(--transition-speed);
+        }
+
+        .brand-link:hover {
+            background: var(--accent-primary);
+            color: #0A192F;
+            box-shadow: 0 0 15px rgba(100, 223, 223, 0.4);
+        }
+
+        main {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 1024px) {
+            main {
+                grid-template-columns: 450px 1fr;
+                align-items: start;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+            header {
+                padding: 12px 16px;
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+            .logo-section h1 {
+                font-size: 20px;
+            }
+            .logo-section span {
+                display: none;
+            }
+            .glass-card {
+                padding: 16px;
+            }
+        }
+
+        /* Glassmorphic Cards */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: var(--shadow-primary);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
+            opacity: 0.8;
+        }
+
+        .card-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 12px;
+        }
+
+        .card-title svg {
+            color: var(--accent-primary);
+        }
+
+        /* Input Controls */
+        .tab-menu {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .tab-btn {
+            flex: 1 1 22%;
+            min-width: 60px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 13px;
+            padding: 8px 6px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all var(--transition-speed);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: #0A192F;
+            background: var(--accent-primary);
+            box-shadow: 0 4px 12px rgba(100, 223, 223, 0.25);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .label-range {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 15px;
+            color: var(--text-primary);
+            outline: none;
+            transition: all var(--transition-speed);
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 10px var(--card-glow);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364DFDF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+        }
+
+        .calculate-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-secondary) 0%, var(--accent-primary) 100%);
+            border: none;
+            border-radius: 10px;
+            color: #0A192F;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(72, 149, 239, 0.3);
+            transition: all var(--transition-speed);
+        }
+
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(100, 223, 223, 0.4);
+        }
+
+        .calculate-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Error/Alert Message */
+        .error-container {
+            background: rgba(230, 57, 70, 0.15);
+            border: 1px solid var(--danger);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #FFB7B7;
+            font-size: 13px;
+            line-height: 1.4;
+            display: none;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .error-container svg {
+            flex-shrink: 0;
+            color: var(--danger);
+            margin-top: 2px;
+        }
+
+        /* Results dashboard */
+        .dashboard-container {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .state-banner {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 20px;
+        }
+
+        @media (min-width: 640px) {
+            .state-banner {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+            }
+        }
+
+        .state-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .state-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .phase-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .phase-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 10px var(--accent-primary);
+            position: relative;
+        }
+
+        .phase-dot::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-primary);
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+            opacity: 0;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.6); opacity: 1; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+
+        .region-badge {
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--card-border);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            color: var(--text-primary);
+            display: inline-block;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (min-width: 640px) {
+            .results-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .results-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .prop-card {
+                padding: 10px 12px;
+                gap: 4px;
+            }
+            .prop-label {
+                font-size: 11px;
+            }
+            .prop-value {
+                font-size: 16px;
+                word-break: break-all;
+            }
+            .prop-unit {
+                font-size: 10px;
+            }
+        }
+
+        .prop-card {
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+            position: relative;
+            overflow: hidden;
+            transition: all var(--transition-speed);
+        }
+
+        .prop-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            background: var(--card-glow);
+        }
+
+        .prop-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .prop-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .prop-unit {
+            font-size: 11px;
+            color: var(--accent-secondary);
+            font-weight: 600;
+        }
+
+        .prop-icon {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            opacity: 0.05;
+            color: var(--text-primary);
+        }
+
+        /* Chart card styling */
+        .chart-card {
+            min-height: 400px;
+            position: relative;
+        }
+
+        .chart-toggle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .chart-controls {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--card-border);
+            padding: 3px;
+            border-radius: 8px;
+        }
+
+        .chart-toggle-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all var(--transition-speed);
+        }
+
+        .chart-toggle-btn.active {
+            background: var(--accent-secondary);
+            color: #0A192F;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            flex-grow: 1;
+            width: 100%;
+            height: 300px;
+        }
+
+        /* Secondary section: Table Generator and Exporter */
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 1024px) {
+            .settings-grid {
+                grid-template-columns: 1fr 1.5fr;
+            }
+        }
+
+        .generator-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--accent-secondary);
+            color: var(--accent-secondary);
+            font-weight: 600;
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+            transition: all var(--transition-speed);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent-secondary);
+            color: #0A192F;
+            box-shadow: 0 0 10px rgba(72, 149, 239, 0.3);
+        }
+
+        /* Interactive data table view */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: auto;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            max-height: 280px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 850px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--card-border);
+            white-space: nowrap;
+        }
+
+        th {
+            background: var(--th-bg);
+            color: var(--accent-primary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .no-data-msg {
+            padding: 30px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Global settings and export options */
+        .export-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .clipboard-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 10px 16px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            transition: all var(--transition-speed);
+        }
+
+        .clipboard-btn:hover {
+            border-color: var(--accent-primary);
+            background: var(--card-glow);
+        }
+
+        .success-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--success);
+            color: #0A192F;
+            font-weight: 700;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            box-shadow: 0 8px 24px rgba(46, 196, 182, 0.4);
+            opacity: 0;
+            z-index: 1000;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .success-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        footer {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-secondary);
+            width: 100%;
+            max-width: 1400px;
+            border-top: 1px solid var(--card-border);
+            padding-top: 20px;
+        }
+
+        /* Tooltip Helper */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 200px;
+            background-color: #0A192F;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid var(--card-border);
+            font-size: 11px;
+            box-shadow: var(--shadow-primary);
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Success Toast Notification -->
+    <div id="toast" class="success-toast">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <span id="toast-text">Results copied to clipboard!</span>
+    </div>
+
+    <!-- Header Section -->
+    <header>
+        <div class="logo-section">
+            <h1>
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                Steam Table Calculator
+                <span>IAPWS-IF97 Properties</span>
+            </h1>
+        </div>
+        <div class="header-actions">
+            <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+                <!-- Moon icon (Default) -->
+                <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                <!-- Sun icon (Hidden by default) -->
+                <svg id="sun-icon" style="display: none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Grid Section -->
+    <main>
+        <!-- Left Panel: Sidebar containing configurations, inputs, and quick reference -->
+        <div class="sidebar-container" style="display: flex; flex-direction: column; gap: 25px;">
+            <section class="glass-card">
+            <h2 class="card-title">
+                Input Coordinates
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </h2>
+
+            <!-- Coordinate Tab Picker -->
+            <div class="tab-menu" id="input-tabs">
+                <button class="tab-btn active" data-mode="PT">P - T</button>
+                <button class="tab-btn" data-mode="Px">P - x</button>
+                <button class="tab-btn" data-mode="Tx">T - x</button>
+                <button class="tab-btn" data-mode="PH">P - h</button>
+                <button class="tab-btn" data-mode="PS">P - s</button>
+                <button class="tab-btn" data-mode="TH">T - h</button>
+                <button class="tab-btn" data-mode="TS">T - s</button>
+                <button class="tab-btn" data-mode="HS">h - s</button>
+            </div>
+
+            <!-- Dynamic Input Form -->
+            <form id="calc-form" class="generator-form">
+                <!-- Input 1 Field -->
+                <div class="form-group" id="input-1-group">
+                    <label for="input-1-val">
+                        <span id="input-1-label">Pressure (P)</span>
+                        <span class="label-range" id="input-1-range">[0.0006 - 100 MPa]</span>
+                    </label>
+                    <div class="form-row">
+                        <input type="number" id="input-1-val" step="any" required placeholder="Enter pressure">
+                        <select id="input-1-unit" style="max-width: 100px;">
+                            <option value="bar" selected>bar</option>
+                            <option value="MPa">MPa</option>
+                            <option value="kPa">kPa</option>
+                            <option value="psi">psi</option>
+                            <option value="atm">atm</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Input 2 Field -->
+                <div class="form-group" id="input-2-group">
+                    <label for="input-2-val">
+                        <span id="input-2-label">Temperature (T)</span>
+                        <span class="label-range" id="input-2-range">[0.01 - 800 °C]</span>
+                    </label>
+                    <div class="form-row">
+                        <input type="number" id="input-2-val" step="any" required placeholder="Enter temperature">
+                        <select id="input-2-unit" style="max-width: 100px;">
+                            <option value="C" selected>°C</option>
+                            <option value="F">°F</option>
+                            <option value="K">K</option>
+                            <option value="R">°R</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Error Container -->
+                <div id="error-container" class="error-container">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span id="error-message">Invalid input coordinates or calculation failed to converge.</span>
+                </div>
+
+                <button type="submit" class="calculate-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    Calculate Properties
+                </button>
+            </form>
+
+            <!-- Unit Display Preferences -->
+            <div class="form-group" style="border-top: 1px solid var(--card-border); padding-top: 20px; gap: 12px;">
+                <h3 style="font-size: 14px; color: var(--text-primary);">Output Unit Preferences</h3>
+                <div class="form-row" style="flex-wrap: wrap; gap: 10px;">
+                    <div style="flex: 1 1 45%; min-width: 120px;">
+                        <label for="pref-pUnit" style="font-size: 11px; margin-bottom: 4px;">Pressure</label>
+                        <select id="pref-pUnit" style="padding: 8px 10px; font-size: 13px;">
+                            <option value="bar" selected>bar</option>
+                            <option value="MPa">MPa</option>
+                            <option value="kPa">kPa</option>
+                            <option value="psi">psi</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1 1 45%; min-width: 120px;">
+                        <label for="pref-tUnit" style="font-size: 11px; margin-bottom: 4px;">Temperature</label>
+                        <select id="pref-tUnit" style="padding: 8px 10px; font-size: 13px;">
+                            <option value="C" selected>°C</option>
+                            <option value="F">°F</option>
+                            <option value="K">K</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1 1 45%; min-width: 120px;">
+                        <label for="pref-hUnit" style="font-size: 11px; margin-bottom: 4px;">Enthalpy/Energy</label>
+                        <select id="pref-hUnit" style="padding: 8px 10px; font-size: 13px;">
+                            <option value="kJ/kg" selected>kJ/kg</option>
+                            <option value="Btu/lb">Btu/lb</option>
+                            <option value="kcal/kg">kcal/kg</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1 1 45%; min-width: 120px;">
+                        <label for="pref-sUnit" style="font-size: 11px; margin-bottom: 4px;">Entropy</label>
+                        <select id="pref-sUnit" style="padding: 8px 10px; font-size: 13px;">
+                            <option value="kJ/(kg K)" selected>kJ/(kg·K)</option>
+                            <option value="Btu/(lb F)">Btu/(lb·°F)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thermodynamic Constants & Reference (Moved here to utilize empty space below preferences) -->
+            <div class="form-group" style="border-top: 1px solid var(--card-border); padding-top: 20px; gap: 12px;">
+                <h3 style="font-size: 14px; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between;">
+                    Thermodynamic Constants (Water)
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent-primary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                </h3>
+                
+                <!-- Constants grid -->
+                <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12.5px;">
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--card-border); padding-bottom: 4px;">
+                        <span style="color: var(--text-secondary);">Critical Temperature</span>
+                        <strong style="color: var(--text-primary);">373.95 °C / 647.10 K</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--card-border); padding-bottom: 4px;">
+                        <span style="color: var(--text-secondary);">Critical Pressure</span>
+                        <strong style="color: var(--text-primary);">22.064 MPa / 220.64 bar</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--card-border); padding-bottom: 4px;">
+                        <span style="color: var(--text-secondary);">Triple Point Temperature</span>
+                        <strong style="color: var(--text-primary);">0.01 °C / 273.16 K</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--card-border); padding-bottom: 4px;">
+                        <span style="color: var(--text-secondary);">Triple Point Pressure</span>
+                        <strong style="color: var(--text-primary);">0.0006117 MPa / 0.0061 bar</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px dashed var(--card-border); padding-bottom: 4px;">
+                        <span style="color: var(--text-secondary);">Critical Volume (vc)</span>
+                        <strong style="color: var(--text-primary);">0.003106 m³/kg</strong>
+                    </div>
+                </div>
+
+
+            </div>
+            </section>
+        </div>
+
+        <!-- Right Panel: Dynamic Outputs Dashboard -->
+        <section class="dashboard-container">
+            
+            <!-- Output Cards & Visual Badges -->
+            <div class="glass-card">
+                <div class="state-banner">
+                    <div class="state-meta">
+                        <span class="state-label">Calculated Phase State</span>
+                        <h3 class="phase-badge" id="phase-display">
+                            <span class="phase-dot" id="phase-dot"></span>
+                            <span id="phase-text">Ready to Calculate</span>
+                        </h3>
+                    </div>
+                    <div class="region-badge" id="region-display">IAPWS-IF97 Region: -</div>
+                </div>
+
+                <!-- 8 Output Grid Properties -->
+                <div class="results-grid">
+                    <!-- Pressure (P) -->
+                    <div class="prop-card">
+                        <span class="prop-label">Pressure (P)</span>
+                        <span class="prop-value" id="out-P">-</span>
+                        <span class="prop-unit" id="unit-P">bar</span>
+                    </div>
+
+                    <!-- Temperature (T) -->
+                    <div class="prop-card">
+                        <span class="prop-label">Temperature (T)</span>
+                        <span class="prop-value" id="out-T">-</span>
+                        <span class="prop-unit" id="unit-T">°C</span>
+                    </div>
+
+                    <!-- Specific Volume (v) / Density -->
+                    <div class="prop-card">
+                        <span class="prop-label">Specific Volume (v)</span>
+                        <span class="prop-value" id="out-v">-</span>
+                        <span class="prop-unit" id="unit-v">m³/kg</span>
+                    </div>
+
+                    <!-- Enthalpy (h) -->
+                    <div class="prop-card">
+                        <span class="prop-label">Enthalpy (h)</span>
+                        <span class="prop-value" id="out-h">-</span>
+                        <span class="prop-unit" id="unit-h">kJ/kg</span>
+                    </div>
+
+                    <!-- Entropy (s) -->
+                    <div class="prop-card">
+                        <span class="prop-label">Entropy (s)</span>
+                        <span class="prop-value" id="out-s">-</span>
+                        <span class="prop-unit" id="unit-s">kJ/(kg·K)</span>
+                    </div>
+
+                    <!-- Internal Energy (u) -->
+                    <div class="prop-card">
+                        <span class="prop-label">Internal Energy (u)</span>
+                        <span class="prop-value" id="out-u">-</span>
+                        <span class="prop-unit" id="unit-u">kJ/kg</span>
+                    </div>
+
+                    <!-- Isobaric Heat (Cp) / Quality -->
+                    <div class="prop-card">
+                        <span class="prop-label" id="label-aux-1">Heat Cap. (Cp)</span>
+                        <span class="prop-value" id="out-aux-1">-</span>
+                        <span class="prop-unit" id="unit-aux-1">kJ/(kg·K)</span>
+                    </div>
+
+                    <!-- Speed of Sound (w) -->
+                    <div class="prop-card">
+                        <span class="prop-label" id="label-aux-2">Speed of Sound</span>
+                        <span class="prop-value" id="out-aux-2">-</span>
+                        <span class="prop-unit" id="unit-aux-2">m/s</span>
+                    </div>
+                </div>
+
+                <!-- Export Section -->
+                <div class="export-actions" style="margin-top: 10px; border-top: 1px solid var(--card-border); padding-top: 15px;">
+                    <button id="btn-copy-md" class="clipboard-btn" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        Copy Markdown
+                    </button>
+                    <button id="btn-copy-json" class="clipboard-btn" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                        Copy JSON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Saturation Dome Chart Card -->
+            <div class="glass-card chart-card">
+                <div class="chart-toggle-header">
+                    <h3 style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                        Thermodynamic Phase Diagram
+                    </h3>
+                    <div class="chart-controls">
+                        <button class="chart-toggle-btn active" id="chart-toggle-ts">T - s Diagram</button>
+                        <button class="chart-toggle-btn" id="chart-toggle-ph">P - h Diagram</button>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="satDomeChart"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Settings Grid / Saturation Tables Exporter -->
+    <div style="width: 100%; max-width: 1400px; margin-top: 25px;">
+        <section class="glass-card">
+            <h2 class="card-title">
+                Saturation Grid Exporter (Steam Table Generator)
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            </h2>
+
+            <div class="settings-grid">
+                <!-- Inputs to Generate Table -->
+                <div class="generator-form">
+                    <div class="form-group">
+                        <label for="table-basis">Generate Table Based On:</label>
+                        <select id="table-basis">
+                            <option value="T" selected>Temperature (T-sat Table)</option>
+                            <option value="P">Pressure (P-sat Table)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="table-start">Start Value <span id="label-table-start-unit">(°C)</span></label>
+                            <input type="number" id="table-start" step="any" value="50" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="table-end">End Value <span id="label-table-end-unit">(°C)</span></label>
+                            <input type="number" id="table-end" step="any" value="200" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="table-step">Step Size</label>
+                            <input type="number" id="table-step" step="any" value="10" required>
+                        </div>
+                    </div>
+
+                    <div class="export-actions">
+                        <button id="btn-generate-table" class="btn-secondary" style="flex: 1;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                            Generate Grid
+                        </button>
+                        <button id="btn-export-csv" class="calculate-btn" style="flex: 1; font-size: 13px; padding: 10px;" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Export to CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Render Grid Output -->
+                <div class="table-wrapper">
+                    <table id="sat-grid-table">
+                        <thead>
+                            <tr id="grid-header">
+                                <th>Value</th>
+                                <th>P-sat (bar)</th>
+                                <th>Liquid Enthalpy (hl)</th>
+                                <th>Vapor Enthalpy (hg)</th>
+                                <th>Liquid Entropy (sl)</th>
+                                <th>Vapor Entropy (sg)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="grid-body">
+                            <tr>
+                                <td colspan="6" class="no-data-msg">No table grid generated yet. Choose settings and click 'Generate Grid'.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <p>&copy; 2026 ChemEnggCalc. Dynamic IAPWS-IF97 steam tables compiled using robust engineering standards. Embedded standalone formulation.</p>
+    </footer>
+
+    <!-- Main Logic Script (ES Module) -->
+    <script type="module">
+        import * as iapws from 'https://cdn.jsdelivr.net/npm/iapws-if97/+esm';
+
+        // Units Conversion Utilities
+        const Units = {
+            pressure: {
+                MPa: 1.0,
+                bar: 10.0,
+                kPa: 1000.0,
+                psi: 145.0377377,
+                atm: 9.86923267
+            },
+            temperature: {
+                C: { toK: v => v + 273.15, fromK: k => k - 273.15 },
+                F: { toK: v => (v - 32) * 5/9 + 273.15, fromK: k => (k - 273.15) * 9/5 + 32 },
+                K: { toK: v => v, fromK: k => k },
+                R: { toK: v => v * 5/9, fromK: k => k * 9/5 }
+            },
+            enthalpy: {
+                "kJ/kg": 1.0,
+                "Btu/lb": 0.4299226,
+                "kcal/kg": 0.2388459,
+                "J/g": 1.0
+            },
+            entropy: {
+                "kJ/(kg K)": 1.0,
+                "Btu/(lb F)": 0.2388459,
+                "kcal/(kg C)": 0.2388459
+            },
+
+            // High level helper conversions
+            toSI: function(value, unit, category) {
+                if (category === 'temperature') {
+                    return this.temperature[unit].toK(value);
+                }
+                return value / this[category][unit];
+            },
+            fromSI: function(value, unit, category) {
+                if (category === 'temperature') {
+                    return this.temperature[unit].fromK(value);
+                }
+                return value * this[category][unit];
+            }
+        };
+
+        // Cache DOM elements
+        const elements = {
+            themeToggle: document.getElementById('theme-toggle'),
+            sunIcon: document.getElementById('sun-icon'),
+            moonIcon: document.getElementById('moon-icon'),
+            inputTabs: document.getElementById('input-tabs'),
+            calcForm: document.getElementById('calc-form'),
+            
+            input1Group: document.getElementById('input-1-group'),
+            input1Label: document.getElementById('input-1-label'),
+            input1Range: document.getElementById('input-1-range'),
+            input1Val: document.getElementById('input-1-val'),
+            input1Unit: document.getElementById('input-1-unit'),
+            
+            input2Group: document.getElementById('input-2-group'),
+            input2Label: document.getElementById('input-2-label'),
+            input2Range: document.getElementById('input-2-range'),
+            input2Val: document.getElementById('input-2-val'),
+            input2Unit: document.getElementById('input-2-unit'),
+
+            errorContainer: document.getElementById('error-container'),
+            errorMessage: document.getElementById('error-message'),
+
+            phaseDisplay: document.getElementById('phase-display'),
+            phaseDot: document.getElementById('phase-dot'),
+            phaseText: document.getElementById('phase-text'),
+            regionDisplay: document.getElementById('region-display'),
+
+            outP: document.getElementById('out-P'),
+            outT: document.getElementById('out-T'),
+            outV: document.getElementById('out-v'),
+            outH: document.getElementById('out-h'),
+            outS: document.getElementById('out-s'),
+            outU: document.getElementById('out-u'),
+            labelAux1: document.getElementById('label-aux-1'),
+            outAux1: document.getElementById('out-aux-1'),
+            unitAux1: document.getElementById('unit-aux-1'),
+            labelAux2: document.getElementById('label-aux-2'),
+            outAux2: document.getElementById('out-aux-2'),
+            unitAux2: document.getElementById('unit-aux-2'),
+
+            unitP: document.getElementById('unit-P'),
+            unitT: document.getElementById('unit-T'),
+            unitV: document.getElementById('unit-v'),
+            unitH: document.getElementById('unit-h'),
+            unitS: document.getElementById('unit-s'),
+            unitU: document.getElementById('unit-u'),
+
+            prefPUnit: document.getElementById('pref-pUnit'),
+            prefTUnit: document.getElementById('pref-tUnit'),
+            prefHUnit: document.getElementById('pref-hUnit'),
+            prefSUnit: document.getElementById('pref-sUnit'),
+
+            btnCopyMd: document.getElementById('btn-copy-md'),
+            btnCopyJson: document.getElementById('btn-copy-json'),
+
+            chartToggleTs: document.getElementById('chart-toggle-ts'),
+            chartTogglePh: document.getElementById('chart-toggle-ph'),
+
+            // Table Generator Elements
+            tableBasis: document.getElementById('table-basis'),
+            tableStart: document.getElementById('table-start'),
+            tableEnd: document.getElementById('table-end'),
+            tableStep: document.getElementById('table-step'),
+            labelTableStartUnit: document.getElementById('label-table-start-unit'),
+            labelTableEndUnit: document.getElementById('label-table-end-unit'),
+            btnGenerateTable: document.getElementById('btn-generate-table'),
+            btnExportCsv: document.getElementById('btn-export-csv'),
+            gridHeader: document.getElementById('grid-header'),
+            gridBody: document.getElementById('grid-body'),
+
+            toast: document.getElementById('toast'),
+            toastText: document.getElementById('toast-text')
+        };
+
+        // State variables
+        let currentMode = 'PT';
+        let latestCalculatedState = null;
+        let generatedTableData = null;
+        let activeChartType = 'TS'; // 'TS' or 'PH'
+        let myChart = null;
+
+        // Configuration limits for inputs (SI units)
+        const InputLimits = {
+            P: { min: 0.0006112, max: 100.0, label: "Pressure", category: "pressure" }, // MPa
+            T: { min: 273.16, max: 2273.15, label: "Temperature", category: "temperature" }, // K
+            h: { min: 0.0, max: 6000.0, label: "Enthalpy", category: "enthalpy" }, // kJ/kg
+            s: { min: 0.0, max: 12.0, label: "Entropy", category: "entropy" }, // kJ/(kg K)
+            x: { min: 0.0, max: 1.0, label: "Vapor Quality", category: null } // fraction
+        };
+
+        // Tab Form Configuration definitions
+        const ModeConfig = {
+            PT: {
+                input1: { label: "Pressure (P)", type: "number", key: "P", defaultUnit: "bar", defaultValue: 10.0, units: ["bar", "MPa", "kPa", "psi", "atm"] },
+                input2: { label: "Temperature (T)", type: "number", key: "T", defaultUnit: "C", defaultValue: 300.0, units: ["C", "F", "K", "R"] }
+            },
+            Px: {
+                input1: { label: "Pressure (P)", type: "number", key: "P", defaultUnit: "bar", defaultValue: 10.0, units: ["bar", "MPa", "kPa", "psi", "atm"] },
+                input2: { label: "Vapor Quality (x)", type: "number", key: "x", defaultUnit: "fraction", defaultValue: 0.5, units: ["fraction", "%"] }
+            },
+            Tx: {
+                input1: { label: "Temperature (T)", type: "number", key: "T", defaultUnit: "C", defaultValue: 180.0, units: ["C", "F", "K", "R"] },
+                input2: { label: "Vapor Quality (x)", type: "number", key: "x", defaultUnit: "fraction", defaultValue: 0.5, units: ["fraction", "%"] }
+            },
+            PH: {
+                input1: { label: "Pressure (P)", type: "number", key: "P", defaultUnit: "bar", defaultValue: 10.0, units: ["bar", "MPa", "kPa", "psi", "atm"] },
+                input2: { label: "Specific Enthalpy (h)", type: "number", key: "h", defaultUnit: "kJ/kg", defaultValue: 2800.0, units: ["kJ/kg", "Btu/lb", "kcal/kg"] }
+            },
+            PS: {
+                input1: { label: "Pressure (P)", type: "number", key: "P", defaultUnit: "bar", defaultValue: 10.0, units: ["bar", "MPa", "kPa", "psi", "atm"] },
+                input2: { label: "Specific Entropy (s)", type: "number", key: "s", defaultUnit: "kJ/(kg K)", defaultValue: 6.8, units: ["kJ/(kg K)", "Btu/(lb F)"] }
+            },
+            TH: {
+                input1: { label: "Temperature (T)", type: "number", key: "T", defaultUnit: "C", defaultValue: 300.0, units: ["C", "F", "K", "R"] },
+                input2: { label: "Specific Enthalpy (h)", type: "number", key: "h", defaultUnit: "kJ/kg", defaultValue: 3050.0, units: ["kJ/kg", "Btu/lb", "kcal/kg"] }
+            },
+            TS: {
+                input1: { label: "Temperature (T)", type: "number", key: "T", defaultUnit: "C", defaultValue: 300.0, units: ["C", "F", "K", "R"] },
+                input2: { label: "Specific Entropy (s)", type: "number", key: "s", defaultUnit: "kJ/(kg K)", defaultValue: 7.2, units: ["kJ/(kg K)", "Btu/(lb F)"] }
+            },
+            HS: {
+                input1: { label: "Specific Enthalpy (h)", type: "number", key: "h", defaultUnit: "kJ/kg", defaultValue: 3000.0, units: ["kJ/kg", "Btu/lb", "kcal/kg"] },
+                input2: { label: "Specific Entropy (s)", type: "number", key: "s", defaultUnit: "kJ/(kg K)", defaultValue: 7.0, units: ["kJ/(kg K)", "Btu/(lb F)"] }
+            }
+        };
+
+        // UI Management Functions
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const targetTheme = currentTheme === 'light' ? 'dark' : 'light';
+            
+            document.documentElement.setAttribute('data-theme', targetTheme);
+            if (targetTheme === 'light') {
+                elements.moonIcon.style.display = 'none';
+                elements.sunIcon.style.display = 'block';
+            } else {
+                elements.moonIcon.style.display = 'block';
+                elements.sunIcon.style.display = 'none';
+            }
+
+            // Update Chart.js styling if graph is initialized
+            if (myChart) {
+                updateChartStyles();
+            }
+        }
+
+        function updateInputForm() {
+            const config = ModeConfig[currentMode];
+            
+            // Set up input 1 label & properties
+            elements.input1Label.textContent = config.input1.label;
+            const param1 = InputLimits[config.input1.key];
+            if (param1.category) {
+                elements.input1Range.textContent = `[${Units.fromSI(param1.min, config.input1.defaultUnit, param1.category).toFixed(4)} - ${Units.fromSI(param1.max, config.input1.defaultUnit, param1.category).toFixed(0)} ${config.input1.defaultUnit}]`;
+            } else {
+                elements.input1Range.textContent = `[${param1.min} - ${param1.max}]`;
+            }
+
+            // Clean units select and rebuild options
+            elements.input1Unit.innerHTML = '';
+            config.input1.units.forEach(unit => {
+                const opt = document.createElement('option');
+                opt.value = unit;
+                opt.textContent = unit;
+                elements.input1Unit.appendChild(opt);
+            });
+            elements.input1Unit.value = config.input1.defaultUnit;
+
+            // Set up input 2 label & properties
+            elements.input2Label.textContent = config.input2.label;
+            const param2 = InputLimits[config.input2.key];
+            if (param2.category) {
+                elements.input2Range.textContent = `[${Units.fromSI(param2.min, config.input2.defaultUnit, param2.category).toFixed(2)} - ${Units.fromSI(param2.max, config.input2.defaultUnit, param2.category).toFixed(0)} ${config.input2.defaultUnit}]`;
+            } else {
+                elements.input2Range.textContent = `[0 - 1]`;
+            }
+
+            elements.input2Unit.innerHTML = '';
+            config.input2.units.forEach(unit => {
+                const opt = document.createElement('option');
+                opt.value = unit;
+                opt.textContent = unit;
+                elements.input2Unit.appendChild(opt);
+            });
+            elements.input2Unit.value = config.input2.defaultUnit;
+
+            // Prefill with defaults and update placeholders dynamically
+            elements.input1Val.value = config.input1.defaultValue;
+            elements.input1Val.placeholder = "Enter " + config.input1.label.split(" (")[0].toLowerCase();
+            
+            elements.input2Val.value = config.input2.defaultValue;
+            elements.input2Val.placeholder = "Enter " + config.input2.label.split(" (")[0].toLowerCase();
+            
+            elements.errorContainer.style.display = 'none';
+            updateInputSteps();
+        }
+
+        function updateInputSteps() {
+            const config = ModeConfig[currentMode];
+            
+            const getStep = (key, unit) => {
+                if (key === 'P') {
+                    if (unit === 'MPa') return '0.01';
+                    if (unit === 'bar') return '0.1';
+                    if (unit === 'kPa') return '10';
+                    if (unit === 'psi') return '1';
+                    if (unit === 'atm') return '0.1';
+                }
+                if (key === 'T') return '1';
+                if (key === 'h') {
+                    if (unit === 'kJ/kg') return '10';
+                    if (unit === 'Btu/lb') return '5';
+                    if (unit === 'kcal/kg') return '2';
+                }
+                if (key === 's') {
+                    if (unit === 'kJ/(kg K)') return '0.01';
+                    if (unit === 'Btu/(lb F)') return '0.001';
+                }
+                if (key === 'x') {
+                    if (unit === 'fraction') return '0.01';
+                    if (unit === '%') return '1';
+                }
+                return 'any';
+            };
+
+            elements.input1Val.step = getStep(config.input1.key, elements.input1Unit.value);
+            elements.input2Val.step = getStep(config.input2.key, elements.input2Unit.value);
+        }
+
+
+        function getPhaseName(region, state) {
+            if (state.quality !== null && state.quality >= 0 && state.quality <= 1) {
+                return `Saturated Mixture (x = ${(state.quality).toFixed(4)})`;
+            }
+            switch (region) {
+                case 1: return "Subcooled Liquid";
+                case 2: return "Superheated Steam";
+                case 3: return "Supercritical / Region 3 State";
+                case 5: return "High Temperature Steam";
+                default:
+                    // If temperature is below sat, but no quality
+                    return "Compressed Liquid / Superheated Vapor";
+            }
+        }
+
+        // Color coding for phases
+        function getPhaseColor(region, state) {
+            if (state.quality !== null) return "#FFB703"; // Warning/Saturated Gold
+            switch (region) {
+                case 1: return "#2EC4B6"; // Subcooled Teal
+                case 2: return "#64DFDF"; // Vapor/Steam Light Blue
+                case 3: return "#E63946"; // Critical Red
+                case 5: return "#FF6B6B";
+                default: return "#4895EF";
+            }
+        }
+
+        // Trigger notifications
+        function showToast(text, type = "success") {
+            elements.toastText.textContent = text;
+            elements.toast.style.background = type === "error" ? "var(--danger)" : "var(--success)";
+            elements.toast.style.color = type === "error" ? "#FFFFFF" : "#0A192F";
+            elements.toast.classList.add('show');
+            setTimeout(() => {
+                elements.toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Primary calculation trigger
+        function runPropertiesCalculation(e) {
+            if (e) e.preventDefault();
+            elements.errorContainer.style.display = 'none';
+
+            try {
+                const config = ModeConfig[currentMode];
+                
+                // Get values and convert to standard SI units
+                const raw1 = parseFloat(elements.input1Val.value);
+                const raw2 = parseFloat(elements.input2Val.value);
+
+                if (isNaN(raw1) || isNaN(raw2)) {
+                    throw new Error("Inputs must be valid numeric values.");
+                }
+
+                let val1 = raw1;
+                let val2 = raw2;
+
+                // Handle conversions
+                const param1 = InputLimits[config.input1.key];
+                if (param1.category) {
+                    val1 = Units.toSI(raw1, elements.input1Unit.value, param1.category);
+                } else if (config.input1.key === 'x') {
+                    val1 = elements.input1Unit.value === '%' ? raw1 / 100 : raw1;
+                }
+
+                const param2 = InputLimits[config.input2.key];
+                if (param2.category) {
+                    val2 = Units.toSI(raw2, elements.input2Unit.value, param2.category);
+                } else if (config.input2.key === 'x') {
+                    val2 = elements.input2Unit.value === '%' ? raw2 / 100 : raw2;
+                }
+
+                // Core execution based on mode
+                let result = null;
+                if (currentMode === 'PT') {
+                    result = iapws.solvePT(val1, val2);
+                } else if (currentMode === 'Px') {
+                    result = iapws.solvePx(val1, val2);
+                } else if (currentMode === 'Tx') {
+                    result = iapws.solveTx(val1, val2);
+                } else {
+                    // Bundle modes solving using core solve wrapper
+                    const solveParams = { mode: currentMode };
+                    // Map uppercase 'P' to lowercase 'p' for iapws library consistency
+                    const key1 = config.input1.key === 'P' ? 'p' : config.input1.key;
+                    const key2 = config.input2.key === 'P' ? 'p' : config.input2.key;
+                    solveParams[key1] = val1;
+                    solveParams[key2] = val2;
+                    result = iapws.solve(solveParams);
+                }
+
+                if (!result) {
+                    throw new Error("Calculator failed to resolve thermodynamic state. State is out of valid bounds.");
+                }
+
+                latestCalculatedState = result;
+                displayResults(result);
+                updateChartPoint(result);
+                
+                // Enable action buttons
+                elements.btnCopyMd.disabled = false;
+                elements.btnCopyJson.disabled = false;
+
+            } catch (err) {
+                console.error("Calculation Error:", err);
+                elements.errorMessage.textContent = err.message || "Calculation failed. The requested coordinates might be out of range, in the supercritical dome transitions, or failed to converge.";
+                elements.errorContainer.style.display = 'flex';
+                showToast("Calculation failed!", "error");
+            }
+        }
+
+        // Render calculated values on the dashboard
+        function displayResults(state) {
+            // Read output unit preferences
+            const prefP = elements.prefPUnit.value;
+            const prefT = elements.prefTUnit.value;
+            const prefH = elements.prefHUnit.value;
+            const prefS = elements.prefSUnit.value;
+
+            // Output conversions
+            const displayP = Units.fromSI(state.pressure, prefP, 'pressure');
+            const displayT = Units.fromSI(state.temperature, prefT, 'temperature');
+            const displayV = state.specificVolume; // always standard m3/kg
+            const displayH = Units.fromSI(state.enthalpy, prefH, 'enthalpy');
+            const displayS = Units.fromSI(state.entropy, prefS, 'entropy');
+            const displayU = Units.fromSI(state.internalEnergy, prefH, 'enthalpy'); // Enthalpy and Internal energy share category
+
+            // Display phase information
+            const phaseName = getPhaseName(state.region, state);
+            const phaseColor = getPhaseColor(state.region, state);
+            
+            elements.phaseText.textContent = phaseName;
+            elements.phaseDot.style.background = phaseColor;
+            elements.phaseDot.style.boxShadow = `0 0 10px ${phaseColor}`;
+            elements.regionDisplay.textContent = `IAPWS-IF97 Region: ${state.region || '-'}`;
+
+            // Populate cards
+            elements.outP.textContent = displayP.toFixed(5);
+            elements.unitP.textContent = prefP;
+
+            elements.outT.textContent = displayT.toFixed(2);
+            elements.unitT.textContent = `°${prefT}`;
+
+            elements.outV.textContent = displayV.toFixed(6);
+            elements.unitV.textContent = "m³/kg";
+
+            elements.outH.textContent = displayH.toFixed(2);
+            elements.unitH.textContent = prefH;
+
+            elements.outS.textContent = displayS.toFixed(4);
+            elements.unitS.textContent = prefS;
+
+            elements.outU.textContent = displayU.toFixed(2);
+            elements.unitU.textContent = prefH;
+
+            // Swap Cp and Quality cards based on states
+            if (state.quality !== null) {
+                elements.labelAux1.textContent = "Vapor Quality (x)";
+                elements.outAux1.textContent = (state.quality).toFixed(4);
+                elements.unitAux1.textContent = "fraction";
+
+                elements.labelAux2.textContent = "Density (ρ)";
+                elements.outAux2.textContent = (1 / displayV).toFixed(2);
+                elements.unitAux2.textContent = "kg/m³";
+            } else {
+                elements.labelAux1.textContent = "Heat Cap. (Cp)";
+                const displayCp = Units.fromSI(state.cp || 0, prefS, 'entropy');
+                elements.outAux1.textContent = state.cp ? displayCp.toFixed(4) : "N/A";
+                elements.unitAux1.textContent = prefS;
+
+                elements.labelAux2.textContent = "Speed of Sound";
+                elements.outAux2.textContent = state.speedOfSound ? (state.speedOfSound).toFixed(1) : "N/A";
+                elements.unitAux2.textContent = "m/s";
+            }
+        }
+
+        // Generate data for Saturation Dome (called on startup)
+        const DomeCache = {
+            TS: { liquid: [], vapor: [] },
+            PH: { liquid: [], vapor: [] }
+        };
+
+        function generateDomeData() {
+            const T_start = 273.16; // triple point K
+            const T_crit = 647.096; // critical point K
+            const steps = 80;
+
+            for (let i = 0; i <= steps; i++) {
+                // Cosine spacing to get massive clustering near critical point
+                const fraction = Math.sin((i / steps) * Math.PI / 2);
+                const T = T_start + fraction * (T_crit - T_start - 0.05);
+
+                try {
+                    const liq = iapws.solveTx(T, 0);
+                    const vap = iapws.solveTx(T, 1);
+
+                    // T-s dome points
+                    DomeCache.TS.liquid.push({ x: liq.entropy, y: T - 273.15 });
+                    DomeCache.TS.vapor.push({ x: vap.entropy, y: T - 273.15 });
+
+                    // P-h dome points
+                    DomeCache.PH.liquid.push({ x: liq.enthalpy, y: liq.pressure * 10 }); // bar
+                    DomeCache.PH.vapor.push({ x: vap.enthalpy, y: vap.pressure * 10 }); // bar
+                } catch (e) {
+                    // skip convergence issues extremely close to critical point
+                }
+            }
+        }
+
+        // Draw thermodynamic diagrams
+        function initChart() {
+            const ctx = document.getElementById('satDomeChart').getContext('2d');
+            
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const gridColor = isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)';
+            const labelColor = isLight ? '#495057' : '#8892B0';
+
+            // Flatten vapor array to make a continuous dome line
+            const tsDome = [...DomeCache.TS.liquid, ...DomeCache.TS.vapor.slice().reverse()];
+            const phDome = [...DomeCache.PH.liquid, ...DomeCache.PH.vapor.slice().reverse()];
+
+            myChart = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'Saturation Dome',
+                            data: activeChartType === 'TS' ? tsDome : phDome,
+                            showLine: true,
+                            borderColor: '#3066BE',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: false,
+                            tension: 0.15
+                        },
+                        {
+                            label: 'Thermodynamic State',
+                            data: [],
+                            pointBackgroundColor: '#64DFDF',
+                            pointBorderColor: '#0A192F',
+                            pointBorderWidth: 2,
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: activeChartType === 'TS' ? 'Entropy s (kJ/kg·K)' : 'Enthalpy h (kJ/kg)',
+                                color: labelColor,
+                                font: { family: 'Outfit', size: 12, weight: 600 }
+                            },
+                            grid: { color: gridColor },
+                            ticks: { color: labelColor }
+                        },
+                        y: {
+                            type: activeChartType === 'PH' ? 'logarithmic' : 'linear',
+                            title: {
+                                display: true,
+                                text: activeChartType === 'TS' ? 'Temperature T (°C)' : 'Pressure P (bar)',
+                                color: labelColor,
+                                font: { family: 'Outfit', size: 12, weight: 600 }
+                            },
+                            grid: { color: gridColor },
+                            ticks: { color: labelColor }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateChartStyles() {
+            const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+            const gridColor = isLight ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.08)';
+            const labelColor = isLight ? '#495057' : '#8892B0';
+
+            myChart.options.scales.x.grid.color = gridColor;
+            myChart.options.scales.x.ticks.color = labelColor;
+            myChart.options.scales.x.title.color = labelColor;
+
+            myChart.options.scales.y.grid.color = gridColor;
+            myChart.options.scales.y.ticks.color = labelColor;
+            myChart.options.scales.y.title.color = labelColor;
+
+            myChart.update();
+        }
+
+        function updateChartPoint(state) {
+            if (!myChart) return;
+
+            let pointX = 0;
+            let pointY = 0;
+
+            if (activeChartType === 'TS') {
+                pointX = state.entropy;
+                pointY = state.temperature - 273.15; // C
+            } else {
+                pointX = state.enthalpy;
+                pointY = state.pressure * 10; // bar
+            }
+
+            const stateColor = getPhaseColor(state.region, state);
+            myChart.data.datasets[1].data = [{ x: pointX, y: pointY }];
+            myChart.data.datasets[1].pointBackgroundColor = stateColor;
+            myChart.data.datasets[1].pointHoverBackgroundColor = stateColor;
+            myChart.update();
+        }
+
+        function switchChartType(type) {
+            if (activeChartType === type) return;
+            activeChartType = type;
+
+            if (type === 'TS') {
+                elements.chartToggleTs.classList.add('active');
+                elements.chartTogglePh.classList.remove('active');
+                
+                const tsDome = [...DomeCache.TS.liquid, ...DomeCache.TS.vapor.slice().reverse()];
+                myChart.data.datasets[0].data = tsDome;
+                myChart.options.scales.x.title.text = 'Entropy s (kJ/kg·K)';
+                myChart.options.scales.y.type = 'linear';
+                myChart.options.scales.y.title.text = 'Temperature T (°C)';
+            } else {
+                elements.chartTogglePh.classList.add('active');
+                elements.chartToggleTs.classList.remove('active');
+
+                const phDome = [...DomeCache.PH.liquid, ...DomeCache.PH.vapor.slice().reverse()];
+                myChart.data.datasets[0].data = phDome;
+                myChart.options.scales.x.title.text = 'Enthalpy h (kJ/kg)';
+                myChart.options.scales.y.type = 'logarithmic';
+                myChart.options.scales.y.title.text = 'Pressure P (bar)';
+            }
+
+            if (latestCalculatedState) {
+                updateChartPoint(latestCalculatedState);
+            } else {
+                myChart.update();
+            }
+        }
+
+        // Markdown formatter for Clipboard export
+        function copyMarkdown() {
+            if (!latestCalculatedState) return;
+            const state = latestCalculatedState;
+            
+            const prefP = elements.prefPUnit.value;
+            const prefT = elements.prefTUnit.value;
+            const prefH = elements.prefHUnit.value;
+            const prefS = elements.prefSUnit.value;
+
+            const text = `### Thermodynamic Properties of Steam (IAPWS-IF97)
+| Property | Value | Unit |
+| :--- | :--- | :--- |
+| **Phase State** | ${getPhaseName(state.region, state)} | - |
+| **IAPWS Region** | Region ${state.region || '-'} | - |
+| **Pressure** | ${Units.fromSI(state.pressure, prefP, 'pressure').toFixed(5)} | ${prefP} |
+| **Temperature** | ${Units.fromSI(state.temperature, prefT, 'temperature').toFixed(2)} | °${prefT} |
+| **Specific Volume** | ${state.specificVolume.toFixed(6)} | m³/kg |
+| **Density** | ${(1/state.specificVolume).toFixed(2)} | kg/m³ |
+| **Enthalpy (h)** | ${Units.fromSI(state.enthalpy, prefH, 'enthalpy').toFixed(2)} | ${prefH} |
+| **Entropy (s)** | ${Units.fromSI(state.entropy, prefS, 'entropy').toFixed(4)} | ${prefS} |
+| **Internal Energy (u)** | ${Units.fromSI(state.internalEnergy, prefH, 'enthalpy').toFixed(2)} | ${prefH} |
+| **Speed of Sound** | ${state.speedOfSound ? state.speedOfSound.toFixed(1) : 'N/A'} | m/s |
+| **Isobaric Heat Cap. (Cp)** | ${state.cp ? Units.fromSI(state.cp, prefS, 'entropy').toFixed(4) : 'N/A'} | ${prefS} |
+\n*Calculated via ChemEnggCalc Steam Table Calculator.*`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Markdown table copied!");
+            }).catch(err => {
+                showToast("Failed to copy clipboard", "error");
+            });
+        }
+
+        function copyJSON() {
+            if (!latestCalculatedState) return;
+            const text = JSON.stringify(latestCalculatedState, null, 2);
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("JSON properties copied!");
+            }).catch(err => {
+                showToast("Failed to copy", "error");
+            });
+        }
+
+
+
+        // Grid Table Generation Logic
+        function handleTableBasisChange() {
+            const basis = elements.tableBasis.value;
+            if (basis === 'T') {
+                elements.labelTableStartUnit.textContent = "(°C)";
+                elements.labelTableEndUnit.textContent = "(°C)";
+                elements.tableStart.value = "50";
+                elements.tableEnd.value = "200";
+                elements.tableStep.value = "10";
+            } else {
+                elements.labelTableStartUnit.textContent = "(bar)";
+                elements.labelTableEndUnit.textContent = "(bar)";
+                elements.tableStart.value = "1";
+                elements.tableEnd.value = "20";
+                elements.tableStep.value = "1";
+            }
+        }
+
+        function generateSaturationTable() {
+            const basis = elements.tableBasis.value;
+            const startVal = parseFloat(elements.tableStart.value);
+            const endVal = parseFloat(elements.tableEnd.value);
+            const stepVal = parseFloat(elements.tableStep.value);
+
+            if (isNaN(startVal) || isNaN(endVal) || isNaN(stepVal) || stepVal <= 0) {
+                showToast("Please enter valid positive grid inputs", "error");
+                return;
+            }
+
+            // Build dynamic headers based on basis
+            elements.gridHeader.innerHTML = '';
+            const headers = basis === 'T' ? 
+                ['Temp (°C)', 'P-sat (bar)', 'Liq Vol (vl)', 'Vap Vol (vg)', 'Liq Enthalpy (hl)', 'Vap Enthalpy (hg)', 'Liq Entropy (sl)', 'Vap Entropy (sg)'] :
+                ['Pressure (bar)', 'T-sat (°C)', 'Liq Vol (vl)', 'Vap Vol (vg)', 'Liq Enthalpy (hl)', 'Vap Enthalpy (hg)', 'Liq Entropy (sl)', 'Vap Entropy (sg)'];
+
+            headers.forEach(text => {
+                const th = document.createElement('th');
+                th.textContent = text;
+                elements.gridHeader.appendChild(th);
+            });
+
+            elements.gridBody.innerHTML = '';
+            generatedTableData = [];
+
+            const stepsCount = Math.min(Math.floor((endVal - startVal) / stepVal), 200); // capped at 200 rows for performance
+            
+            for (let i = 0; i <= stepsCount; i++) {
+                const currentVal = startVal + i * stepVal;
+                
+                try {
+                    let liqState = null;
+                    let vapState = null;
+
+                    if (basis === 'T') {
+                        // Current value is Temperature in °C, convert to K
+                        const T_K = currentVal + 273.15;
+                        liqState = iapws.solveTx(T_K, 0);
+                        vapState = iapws.solveTx(T_K, 1);
+                    } else {
+                        // Current value is Pressure in bar, convert to MPa
+                        const P_MPa = currentVal / 10;
+                        liqState = iapws.solvePx(P_MPa, 0);
+                        vapState = iapws.solvePx(P_MPa, 1);
+                    }
+
+                    const rowData = {
+                        basisValue: currentVal,
+                        satParam: basis === 'T' ? liqState.pressure * 10 : liqState.temperature - 273.15, // bar or °C
+                        vl: liqState.specificVolume,
+                        vg: vapState.specificVolume,
+                        hl: liqState.enthalpy,
+                        hg: vapState.enthalpy,
+                        sl: liqState.entropy,
+                        sg: vapState.entropy
+                    };
+
+                    generatedTableData.push(rowData);
+
+                    // Add HTML row
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td><strong>${currentVal.toFixed(2)}</strong></td>
+                        <td>${rowData.satParam.toFixed(4)}</td>
+                        <td>${rowData.vl.toFixed(6)}</td>
+                        <td>${rowData.vg.toFixed(5)}</td>
+                        <td>${rowData.hl.toFixed(1)}</td>
+                        <td>${rowData.hg.toFixed(1)}</td>
+                        <td>${rowData.sl.toFixed(4)}</td>
+                        <td>${rowData.sg.toFixed(4)}</td>
+                    `;
+                    elements.gridBody.appendChild(tr);
+
+                } catch (e) {
+                    console.warn(`Grid failed to solve at ${currentVal}`, e);
+                    // continue to draw rows that solve
+                }
+            }
+
+            if (generatedTableData.length > 0) {
+                elements.btnExportCsv.disabled = false;
+                showToast(`Grid generated: ${generatedTableData.length} steps`);
+            } else {
+                elements.btnExportCsv.disabled = true;
+                elements.gridBody.innerHTML = `<tr><td colspan="8" class="no-data-msg" style="color: var(--danger)">Failed to generate state data points. Adjust ranges.</td></tr>`;
+            }
+        }
+
+        // CSV Downloader
+        function exportTableToCSV() {
+            if (!generatedTableData || generatedTableData.length === 0) return;
+
+            const basis = elements.tableBasis.value;
+            const headers = basis === 'T' ? 
+                ['Temperature (C)', 'Pressure sat (bar)', 'Liquid Volume vl (m3/kg)', 'Vapor Volume vg (m3/kg)', 'Liquid Enthalpy hl (kJ/kg)', 'Vapor Enthalpy hg (kJ/kg)', 'Liquid Entropy sl (kJ/kg K)', 'Vapor Entropy sg (kJ/kg K)'] :
+                ['Pressure (bar)', 'Temperature sat (C)', 'Liquid Volume vl (m3/kg)', 'Vapor Volume vg (m3/kg)', 'Liquid Enthalpy hl (kJ/kg)', 'Vapor Enthalpy hg (kJ/kg)', 'Liquid Entropy sl (kJ/kg K)', 'Vapor Entropy sg (kJ/kg K)'];
+
+            let csvContent = "data:text/csv;charset=utf-8," + headers.join(",") + "\n";
+
+            generatedTableData.forEach(row => {
+                const line = [
+                    row.basisValue.toFixed(4),
+                    row.satParam.toFixed(6),
+                    row.vl.toFixed(8),
+                    row.vg.toFixed(6),
+                    row.hl.toFixed(3),
+                    row.hg.toFixed(3),
+                    row.sl.toFixed(5),
+                    row.sg.toFixed(5)
+                ];
+                csvContent += line.join(",") + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `steam_table_sat_${basis}_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("CSV file downloading!");
+        }
+
+        // Initialize event bindings
+        function initApp() {
+            // Theme toggle
+            elements.themeToggle.addEventListener('click', toggleTheme);
+
+            // Setup input tabs
+            elements.inputTabs.addEventListener('click', (e) => {
+                if (e.target.classList.contains('tab-btn')) {
+                    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentMode = e.target.dataset.mode;
+                    updateInputForm();
+                    runPropertiesCalculation();
+                }
+            });
+
+            // Form calculate event
+            elements.calcForm.addEventListener('submit', runPropertiesCalculation);
+
+            // Real-time calculation triggers
+            const triggerRealtime = () => {
+                updateInputSteps();
+                const val1 = parseFloat(elements.input1Val.value);
+                const val2 = parseFloat(elements.input2Val.value);
+                if (!isNaN(val1) && !isNaN(val2)) {
+                    elements.errorContainer.style.display = 'none';
+                    runPropertiesCalculation();
+                }
+            };
+            elements.input1Val.addEventListener('input', triggerRealtime);
+            elements.input2Val.addEventListener('input', triggerRealtime);
+            elements.input1Unit.addEventListener('change', triggerRealtime);
+            elements.input2Unit.addEventListener('change', triggerRealtime);
+
+            // Display preference changes trigger instant recalculations if results are cached
+            const reTriggerPrefs = [elements.prefPUnit, elements.prefTUnit, elements.prefHUnit, elements.prefSUnit];
+            reTriggerPrefs.forEach(pref => {
+                pref.addEventListener('change', () => {
+                    if (latestCalculatedState) {
+                        displayResults(latestCalculatedState);
+                    }
+                });
+            });
+
+            // Interactive graphs triggers
+            elements.chartToggleTs.addEventListener('click', () => switchChartType('TS'));
+            elements.chartTogglePh.addEventListener('click', () => switchChartType('PH'));
+
+            // Exports bindings
+            elements.btnCopyMd.addEventListener('click', copyMarkdown);
+            elements.btnCopyJson.addEventListener('click', copyJSON);
+
+            // Table Generator bindings
+            elements.tableBasis.addEventListener('change', handleTableBasisChange);
+            elements.btnGenerateTable.addEventListener('click', generateSaturationTable);
+            elements.btnExportCsv.addEventListener('click', exportTableToCSV);
+
+            // Startup state building
+            updateInputForm();
+            generateDomeData();
+            initChart();
+            generateSaturationTable();
+
+            // Align theme icons based on active loaded theme
+            const isLight = (document.documentElement.getAttribute('data-theme') || 'light') === 'light';
+            if (isLight) {
+                elements.moonIcon.style.display = 'none';
+                elements.sunIcon.style.display = 'block';
+            } else {
+                elements.moonIcon.style.display = 'block';
+                elements.sunIcon.style.display = 'none';
+            }
+
+            // Run properties calculation immediately on start using the initial prefilled values
+            if (elements.input1Val.value && elements.input2Val.value) {
+                runPropertiesCalculation();
+            }
+        }
+
+        // Run setup
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
